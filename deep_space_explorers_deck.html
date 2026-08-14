@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full">
+<head>
+    <!-- Chosen Palette: Deep Space Cosmic Gold -->
+    <!-- Application Structure Plan: Aplicación interactiva de diapositivas en modo presentación profesional. Permite navegación mediante botones, teclado (flechas), vista panorámica en cuadrícula, selector directo de diapositivas, gráficos de distancia con Chart.js y tarjetas de expansión de conocimiento para profundizar sin saturar la pantalla. -->
+    <!-- Visualization & Content Choices: Visualizador dinámico de diapositivas con temporizador/barra de progreso, gráfico comparativo en Chart.js (distancias y tiempos de comunicación), modal interactivo de FAQ, y galería fotográfica histórica. Sin SVG ni Mermaid JS. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exploradores del Espacio Profundo - Presentación Interactiva</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        space: {
+                            950: '#030712',
+                            900: '#0b1329',
+                            800: '#111e38',
+                            700: '#1e293b'
+                        },
+                        cosmic: {
+                            cyan: '#38bdf8',
+                            amber: '#f59e0b',
+                            violet: '#818cf8',
+                            emerald: '#34d399'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        title: ['Space Grotesk', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #030712;
+            color: #cbd5e1;
+        }
+        h1, h2, h3, h4, .font-title {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        .slide-transition {
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 750px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 320px;
+            max-height: 380px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        /* Custom scrollbar for slide drawer */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b1329;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #38bdf8;
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col justify-between overflow-x-hidden selection:bg-sky-500 selection:text-white">
+
+    <!-- Top Navigation Header -->
+    <header class="w-full bg-space-900/90 backdrop-blur border-b border-slate-800 px-4 md:px-8 py-3 flex items-center justify-between z-20 sticky top-0">
+        <div class="flex items-center space-x-3">
+            <div class="w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-400">
+                <i class="fa-solid fa-satellite"></i>
+            </div>
+            <div>
+                <h1 class="text-white text-base md:text-lg font-bold tracking-tight">Exploradores del Espacio Profundo</h1>
+                <p class="text-xs text-slate-400 hidden sm:block">Sondas Voyager & Pioneer • Física de Comunicaciones • La Última Fotografía</p>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-2 md:space-x-4">
+            <button id="gridToggleBtn" onclick="toggleGridView()" class="px-3 py-1.5 rounded-lg bg-space-800 hover:bg-space-700 text-slate-300 hover:text-white text-xs md:text-sm font-medium border border-slate-700 transition flex items-center gap-2">
+                <i class="fa-solid fa-border-all"></i>
+                <span class="hidden md:inline">Vista Cuadrícula</span>
+            </button>
+            <button id="faqModalBtn" onclick="toggleModal('faqModal')" class="px-3 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 text-xs md:text-sm font-medium border border-amber-500/30 transition flex items-center gap-2">
+                <i class="fa-solid fa-circle-question"></i>
+                <span class="hidden sm:inline">Preguntas Clave</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow flex flex-col items-center justify-center p-3 md:p-6 relative max-w-7xl mx-auto w-full">
+        
+        <!-- Progress Bar -->
+        <div class="w-full max-w-5xl mb-3 flex items-center justify-between text-xs text-slate-400 font-mono">
+            <span>AVANCE DE LA PRESENTACIÓN</span>
+            <span id="slideCounterText">Diapositiva 1 de 9</span>
+        </div>
+        <div class="w-full max-w-5xl bg-space-800 rounded-full h-1.5 mb-4 overflow-hidden border border-slate-800">
+            <div id="progressBar" class="bg-gradient-to-r from-sky-400 via-indigo-400 to-amber-400 h-full w-1/9 transition-all duration-300"></div>
+        </div>
+
+        <!-- Slides View Container -->
+        <div id="slideViewport" class="w-full max-w-5xl min-h-[560px] md:min-h-[620px] bg-space-900 border border-slate-800 rounded-2xl shadow-2xl p-6 md:p-10 relative overflow-hidden flex flex-col justify-between">
+            
+            <!-- Radial background ambient glow -->
+            <div class="absolute -top-24 -left-24 w-96 h-96 bg-sky-500/10 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -bottom-24 -right-24 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+            <!-- SLIDE CONTENT AREA (JS controlled) -->
+            <div id="activeSlideContent" class="slide-transition flex-grow flex flex-col justify-between">
+                <!-- Slides injected dynamically by JS -->
+            </div>
+
+            <!-- Slide Navigation Footer Controls -->
+            <div class="mt-6 pt-4 border-t border-slate-800/80 flex items-center justify-between flex-wrap gap-4 relative z-10">
+                <div class="flex items-center space-x-2">
+                    <button onclick="prevSlide()" id="prevBtn" class="px-4 py-2 rounded-lg bg-space-800 hover:bg-space-700 disabled:opacity-30 text-white text-sm font-medium border border-slate-700 transition flex items-center gap-2">
+                        <i class="fa-solid fa-arrow-left"></i> Anterior
+                    </button>
+                    <button onclick="nextSlide()" id="nextBtn" class="px-4 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-space-950 font-semibold text-sm transition flex items-center gap-2 shadow-lg shadow-sky-500/20">
+                        Siguiente <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+
+                <!-- Slide Indicator Dots -->
+                <div id="dotsContainer" class="hidden sm:flex items-center space-x-2">
+                    <!-- Dots injected by JS -->
+                </div>
+
+                <!-- Keyboard Hint -->
+                <div class="text-xs text-slate-500 flex items-center gap-2">
+                    <span class="px-2 py-0.5 bg-space-800 border border-slate-700 rounded font-mono">←</span>
+                    <span class="px-2 py-0.5 bg-space-800 border border-slate-700 rounded font-mono">→</span>
+                    <span class="hidden md:inline">Usa las flechas del teclado</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Grid View Overlay Container (Hidden by default) -->
+        <div id="gridViewContainer" class="hidden w-full max-w-5xl bg-space-900/95 border border-slate-800 rounded-2xl p-6 md:p-8 shadow-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h2 class="text-xl font-bold text-white">Vista General de Diapositivas</h2>
+                    <p class="text-xs text-slate-400">Selecciona cualquier diapositiva para ir directamente a ella</p>
+                </div>
+                <button onclick="toggleGridView()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-white">
+                    <i class="fa-solid fa-xmark"></i> Cerrar Vista
+                </button>
+            </div>
+            <div id="gridCards" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                <!-- Cards injected dynamically -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full bg-space-950 border-t border-slate-800 py-3 px-6 text-center text-xs text-slate-500">
+        <p>Exploradores del Espacio Profundo • Presentación Educativa e Interactiva • Datos actualizados de la NASA DSN</p>
+    </footer>
+
+    <!-- FAQ Modal -->
+    <div id="faqModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-space-900 border border-slate-800 rounded-2xl max-w-2xl w-full p-6 md:p-8 max-h-[85vh] overflow-y-auto relative shadow-2xl">
+            <button onclick="toggleModal('faqModal')" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-space-800 text-slate-400 hover:text-white flex items-center justify-center transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 text-lg">
+                    <i class="fa-solid fa-lightbulb"></i>
+                </div>
+                <h3 class="text-xl font-bold text-white">Preguntas Frecuentes y Respuestas Clave</h3>
+            </div>
+            
+            <div class="space-y-4 text-sm text-slate-300">
+                <div class="bg-space-800/60 p-4 rounded-xl border border-slate-800">
+                    <h4 class="font-bold text-sky-400 mb-1"><i class="fa-solid fa-question-circle mr-1"></i> ¿Por qué la Voyager 1 ya no toma fotos?</h4>
+                    <p class="text-slate-300 leading-relaxed">Sus cámaras se apagaron intencionalmente en febrero de 1990 para ahorrar energía y memoria de computadora. Además, en el espacio interestelar profundo no hay objetos cercanos que fotografiar; solo vería oscuridad total.</p>
+                </div>
+                <div class="bg-space-800/60 p-4 rounded-xl border border-slate-800">
+                    <h4 class="font-bold text-amber-400 mb-1"><i class="fa-solid fa-question-circle mr-1"></i> ¿Cuál fue la sonda que perdió la señal por completo?</h4>
+                    <p class="text-slate-300 leading-relaxed">Las sondas <strong>Pioneer 10 y Pioneer 11</strong>. La Pioneer 11 perdió contacto en 1995 y la Pioneer 10 envió su última señal débil en enero de 2003. Ambas se quedaron sin suficiente energía en sus generadores atómicos.</p>
+                </div>
+                <div class="bg-space-800/60 p-4 rounded-xl border border-slate-800">
+                    <h4 class="font-bold text-indigo-400 mb-1"><i class="fa-solid fa-question-circle mr-1"></i> ¿Volverán alguna vez a la Tierra?</h4>
+                    <p class="text-slate-300 leading-relaxed">No. Viajan a velocidades superiores a los 55.000 km/h, superando la velocidad de escape del Sol. Continuarán en órbita alrededor del centro de la Vía Láctea durante miles de millones de años.</p>
+                </div>
+            </div>
+
+            <div class="mt-6 text-right">
+                <button onclick="toggleModal('faqModal')" class="px-5 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-space-950 font-bold text-xs uppercase tracking-wider transition">
+                    Entendido
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Script -->
+    <script>
+        // Slides Data
+        const slides = [
+            {
+                id: 1,
+                title: "Exploradores del Espacio Profundo",
+                subtitle: "La epopeya humana más lejana: Comunicaciones a miles de millones de km y la historia de su última fotografía.",
+                tag: "PRESENTACIÓN PRINCIPAL",
+                render: () => `
+                    <div class="flex flex-col justify-center items-center text-center h-full my-auto py-6">
+                        <span class="px-3 py-1 rounded-full bg-sky-500/10 border border-sky-400/30 text-sky-400 text-xs font-semibold uppercase tracking-widest mb-6">
+                            <i class="fa-solid fa-compass mr-1"></i> Misiones Voyager & Pioneer
+                        </span>
+                        <h1 class="text-4xl md:text-6xl font-extrabold text-white tracking-tight leading-tight max-w-3xl mb-6">
+                            Navegantes de lo <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-indigo-300 to-amber-400">Desconocido</span>
+                        </h1>
+                        <p class="text-slate-300 text-lg md:text-xl max-w-2xl mb-10 font-normal leading-relaxed">
+                            ¿Cómo nos hablan naves lanzadas en los años 70 desde el límite del sistema solar? ¿Qué sonda perdió contacto para siempre y cuál fue la última imagen capturada?
+                        </p>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full max-w-3xl text-left">
+                            <div class="bg-space-800/80 p-4 rounded-xl border border-slate-700/60">
+                                <i class="fa-solid fa-satellite text-sky-400 text-2xl mb-2"></i>
+                                <h3 class="font-bold text-white text-sm">Voyager 1 y 2</h3>
+                                <p class="text-xs text-slate-400 mt-1">Lanzadas en 1977. Siguen operando a más de 24.000M de km.</p>
+                            </div>
+                            <div class="bg-space-800/80 p-4 rounded-xl border border-slate-700/60">
+                                <i class="fa-solid fa-signal text-amber-400 text-2xl mb-2"></i>
+                                <h3 class="font-bold text-white text-sm">Red DSN NASA</h3>
+                                <p class="text-xs text-slate-400 mt-1">Antenas de 70 metros capaces de captar susurros atómicos.</p>
+                            </div>
+                            <div class="bg-space-800/80 p-4 rounded-xl border border-slate-700/60">
+                                <i class="fa-solid fa-camera text-indigo-400 text-2xl mb-2"></i>
+                                <h3 class="font-bold text-white text-sm">Último Retrato</h3>
+                                <p class="text-xs text-slate-400 mt-1">"Un Punto Azul Pálido", la foto más distante de la Tierra.</p>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 2,
+                title: "¿Quién es Quién en el Espacio Profundo?",
+                subtitle: "Comparativa directa entre las sondas gemelas que abrieron el camino al espacio interestelar.",
+                tag: "IDENTIFICACIÓN DE MISIONES",
+                render: () => `
+                    <div class="flex flex-col h-full justify-between">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-auto">
+                            <!-- Voyager Card -->
+                            <div class="bg-space-800/60 border border-sky-500/30 rounded-2xl p-6 relative overflow-hidden">
+                                <div class="absolute top-0 right-0 bg-sky-500/20 text-sky-300 text-xs px-3 py-1 rounded-bl-xl font-mono font-semibold">
+                                    AÚN ACTIVAS
+                                </div>
+                                <div class="flex items-center gap-3 mb-4">
+                                    <div class="w-12 h-12 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-sky-400 text-xl">
+                                        <i class="fa-solid fa-satellite-dish"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="text-xl font-bold text-white">Voyager 1 y Voyager 2</h3>
+                                        <p class="text-xs text-sky-400 font-mono">Lanzamiento: 1977 | Distancia: ~24.000M km</p>
+                                    </div>
+                                </div>
+                                <ul class="space-y-2 text-sm text-slate-300">
+                                    <li class="flex items-start gap-2">
+                                        <i class="fa-solid fa-check text-sky-400 mt-1 text-xs"></i>
+                                        <span><strong>Estado actual:</strong> Transmiten datos científicos, aunque sufren fallas por envejecimiento.</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i class="fa-solid fa-check text-sky-400 mt-1 text-xs"></i>
+                                        <span><strong>Fotografías:</strong> Capturaron Júpiter, Saturno, Urano y Neptuno antes de apagar cámaras en 1990.</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i class="fa-solid fa-check text-sky-400 mt-1 text-xs"></i>
+                                        <span><strong>Hito:</strong> Son los primeros objetos humanos en ingresar al medio interestelar.</span>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <!-- Pioneer Card -->
+                            <div class="bg-space-800/60 border border-amber-500/30 rounded-2xl p-6 relative overflow-hidden">
+                                <div class="absolute top-0 right-0 bg-amber-500/20 text-amber-300 text-xs px-3 py-1 rounded-bl-xl font-mono font-semibold">
+                                    SEÑAL PERDIDA
+                                </div>
+                                <div class="flex items-center gap-3 mb-4">
+                                    <div class="w-12 h-12 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-400 text-xl">
+                                        <i class="fa-solid fa-power-off"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="text-xl font-bold text-white">Pioneer 10 y Pioneer 11</h3>
+                                        <p class="text-xs text-amber-400 font-mono">Lanzamiento: 1972-1973 | Estado: Inactivas</p>
+                                    </div>
+                                </div>
+                                <ul class="space-y-2 text-sm text-slate-300">
+                                    <li class="flex items-start gap-2">
+                                        <i class="fa-solid fa-xmark text-amber-400 mt-1 text-xs"></i>
+                                        <span><strong>Pioneer 11:</strong> Perdió señal en <strong>noviembre de 1995</strong> al agotarse su energía.</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i class="fa-solid fa-xmark text-amber-400 mt-1 text-xs"></i>
+                                        <span><strong>Pioneer 10:</strong> Envió su último susurro de señal en <strong>enero de 2003</strong>.</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i class="fa-solid fa-info-circle text-amber-400 mt-1 text-xs"></i>
+                                        <span><strong>Legado:</strong> Pioneras en cruzar el cinturón de asteroides y fotografiar Júpiter de cerca.</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 3,
+                title: "¿Cómo se Comunicó a Miles de Millones de Km?",
+                subtitle: "La física detrás de cómo llega la señal a la Tierra sin perderse en el espacio.",
+                tag: "TECNOLOGÍA DE COMUNICACIÓN",
+                render: () => `
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5 my-auto">
+                        <div class="bg-space-800/80 border border-slate-700/70 p-5 rounded-xl flex flex-col justify-between">
+                            <div>
+                                <div class="w-10 h-10 rounded-lg bg-sky-500/20 text-sky-400 flex items-center justify-center text-lg font-bold mb-3">
+                                    <i class="fa-solid fa-satellite-dish"></i>
+                                </div>
+                                <h3 class="text-lg font-bold text-white mb-2">1. Red DSN de la NASA</h3>
+                                <p class="text-xs text-slate-300 leading-relaxed">
+                                    3 complejos terrestres con antenas parabólicas de <strong>70 metros de diámetro</strong> situadas estratégicamente en Madrid (España), Goldstone (EE.UU.) y Canberra (Australia) para cubrir 360° mientras la Tierra gira.
+                                </p>
+                            </div>
+                            <span class="mt-4 text-[11px] font-mono text-sky-400 bg-sky-500/10 px-2 py-1 rounded w-fit">Cobertura 24/7 sin interrupción</span>
+                        </div>
+
+                        <div class="bg-space-800/80 border border-slate-700/70 p-5 rounded-xl flex flex-col justify-between">
+                            <div>
+                                <div class="w-10 h-10 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center text-lg font-bold mb-3">
+                                    <i class="fa-solid fa-bolt"></i>
+                                </div>
+                                <h3 class="text-lg font-bold text-white mb-2">2. Potencia de 20 Watts</h3>
+                                <p class="text-xs text-slate-300 leading-relaxed">
+                                    El transmisor de la sonda emite a solo <strong>20 Vatios</strong> (como la bombilla de un refrigerador). Al viajar 24.000M de km, la señal llega a la Tierra reducida a una fracción de attovatio (10⁻¹⁸ W).
+                                </p>
+                            </div>
+                            <span class="mt-4 text-[11px] font-mono text-amber-400 bg-amber-500/10 px-2 py-1 rounded w-fit">Amplificación atómica en Tierra</span>
+                        </div>
+
+                        <div class="bg-space-800/80 border border-slate-700/70 p-5 rounded-xl flex flex-col justify-between">
+                            <div>
+                                <div class="w-10 h-10 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center text-lg font-bold mb-3">
+                                    <i class="fa-solid fa-clock"></i>
+                                </div>
+                                <h3 class="text-lg font-bold text-white mb-2">3. Latencia de 22.5 Horas</h3>
+                                <p class="text-xs text-slate-300 leading-relaxed">
+                                    Las ondas de radio viajan a la velocidad de la luz (300.000 km/s). A la distancia actual de la Voyager 1, una orden enviada tarda <strong>22 horas y 30 minutos en llegar</strong>, y la respuesta tarda otro tanto.
+                                </p>
+                            </div>
+                            <span class="mt-4 text-[11px] font-mono text-indigo-400 bg-indigo-500/10 px-2 py-1 rounded w-fit">Tiempo total de ida/vuelta: ~45 hrs</span>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 4,
+                title: "La Última Fotografía: \"Un Punto Azul Pálido\"",
+                subtitle: "La historia humana detrás de la imagen capturada por la Voyager 1 el 14 de Febrero de 1990.",
+                tag: "HISTORIA ICÓNICA",
+                render: () => `
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center my-auto">
+                        <div class="md:col-span-7 space-y-4">
+                            <div class="bg-space-800/50 p-4 rounded-xl border border-slate-700/60">
+                                <h3 class="text-base font-bold text-sky-400 mb-1"><i class="fa-solid fa-lightbulb mr-2"></i>La propuesta de Carl Sagan</h3>
+                                <p class="text-xs text-slate-300 leading-relaxed">
+                                    Al completar su misión planetaria principal, el astrónomo Carl Sagan sugirió girar la cámara de la Voyager 1 hacia la Tierra para una última foto colectiva antes de salir del sistema solar.
+                                </p>
+                            </div>
+
+                            <div class="bg-space-800/50 p-4 rounded-xl border border-slate-700/60">
+                                <h3 class="text-base font-bold text-amber-400 mb-1"><i class="fa-solid fa-ruler-combined mr-2"></i>A 6.000 Millones de Kilómetros</h3>
+                                <p class="text-xs text-slate-300 leading-relaxed">
+                                    La Tierra ocupa apenas <strong>0.12 píxeles</strong> en la imagen. Aparece suspendida en un rayo de luz solar dispersado por la óptica de la cámara.
+                                </p>
+                            </div>
+
+                            <div class="bg-space-800/50 p-4 rounded-xl border border-slate-700/60">
+                                <h3 class="text-base font-bold text-red-400 mb-1"><i class="fa-solid fa-power-off mr-2"></i>Apagado definitivo de cámaras</h3>
+                                <p class="text-xs text-slate-300 leading-relaxed">
+                                    Inmediatamente después de tomar esta serie fotográfica ("El Retrato Familiar"), la NASA apagó para siempre las cámaras para ahorrar energía y memoria de procesamiento.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="md:col-span-5 flex flex-col items-center">
+                            <div class="w-full h-64 md:h-72 rounded-2xl border border-slate-700 overflow-hidden shadow-2xl relative bg-black">
+                                <img src="http://googleusercontent.com/image_collection/image_retrieval/11071305464753610310_0" alt="Un punto azul pálido tomada por Voyager 1" class="w-full h-full object-cover">
+                                <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 to-transparent p-3 text-center">
+                                    <p class="text-[11px] text-sky-300 font-mono">Tierra a 6.000M km (Voyager 1 - 1990)</p>
+                                </div>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-2 text-center italic">"Toda la historia humana contenida en un mota de polvo suspendida en un rayo de sol."</p>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 5,
+                title: "Las Sondas Pioneer: ¿Por qué Perdieron la Señal?",
+                subtitle: "El destino final de Pioneer 10 y Pioneer 11 en las profundidades del cosmos.",
+                tag: "PERDIDA DE COMUNICACIÓN",
+                render: () => `
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center my-auto">
+                        <div class="md:col-span-5 flex flex-col items-center">
+                            <div class="w-full h-60 md:h-72 rounded-2xl border border-slate-700 overflow-hidden shadow-2xl relative bg-black">
+                                <img src="http://googleusercontent.com/image_collection/image_retrieval/2471409404589170016_0" alt="Placa de oro de la sonda Pioneer" class="w-full h-full object-cover">
+                                <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 to-transparent p-3 text-center">
+                                    <p class="text-[11px] text-amber-300 font-mono">Placa de la Pioneer con mensaje de la Tierra</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="md:col-span-7 space-y-4">
+                            <div class="bg-space-800/80 p-5 rounded-2xl border border-amber-500/20">
+                                <h3 class="text-lg font-bold text-amber-400 mb-2"><i class="fa-solid fa-battery-empty mr-2"></i>Agotamiento Térmico del Plutonio</h3>
+                                <p class="text-xs text-slate-300 leading-relaxed mb-3">
+                                    Tanto las Voyager como las Pioneer utilizan <strong>Generadores Termoeléctricos de Radioisótopos (RTG)</strong> cargados con Plutonio-238. Este material decae naturalmente, perdiendo aproximadamente 4 Vatios de potencia cada año.
+                                </p>
+                                <div class="grid grid-cols-2 gap-3 text-xs border-t border-slate-700/60 pt-3">
+                                    <div>
+                                        <span class="text-slate-400 block font-mono">Pioneer 11</span>
+                                        <span class="text-white font-bold">Apagado: Noviembre 1995</span>
+                                    </div>
+                                    <div>
+                                        <span class="text-slate-400 block font-mono">Pioneer 10</span>
+                                        <span class="text-white font-bold">Última Señal: Enero 2003</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-space-800/50 p-4 rounded-xl border border-slate-700">
+                                <h4 class="text-xs font-bold text-white mb-1">¿Siguen viajando?</h4>
+                                <p class="text-xs text-slate-300">
+                                    Sí. Aunque estén inerte y en silencio absoluto, continúan avanzando por inercia hacia las constelaciones de Tauro y Águila a más de 40.000 km/h.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 6,
+                title: "Mensajes para Civilizaciones Extraterrestres",
+                subtitle: "Los discos de oro y placas grabadas que viajan a bordo de los exploradores.",
+                tag: "CÁPSULAS DEL TIEMPO",
+                render: () => `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center my-auto">
+                        <div class="bg-space-800/60 p-5 rounded-2xl border border-slate-700 flex flex-col justify-between h-full">
+                            <div>
+                                <div class="flex items-center gap-3 mb-3">
+                                    <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-lg">
+                                        <i class="fa-solid fa-compact-disc"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="text-base font-bold text-white">El Disco de Oro (Voyager)</h3>
+                                        <p class="text-xs text-slate-400">Disco de cobre bañado en oro de 30 cm</p>
+                                    </div>
+                                </div>
+                                <p class="text-xs text-slate-300 leading-relaxed mb-4">
+                                    Contiene 115 imágenes codificadas analógicamente, sonidos de la naturaleza, música de distintas culturas (Bach, Mozart, Chuck Berry) y saludos en 55 idiomas humanos.
+                                </p>
+                            </div>
+                            <div class="w-full h-36 rounded-xl overflow-hidden relative border border-slate-700">
+                                <img src="http://googleusercontent.com/image_collection/image_retrieval/11300177198060762302_0" alt="Disco de oro Voyager" class="w-full h-full object-cover">
+                            </div>
+                        </div>
+
+                        <div class="bg-space-800/60 p-5 rounded-2xl border border-slate-700 flex flex-col justify-between h-full">
+                            <div>
+                                <div class="flex items-center gap-3 mb-3">
+                                    <div class="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center text-lg">
+                                        <i class="fa-solid fa-square-poll-horizontal"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="text-base font-bold text-white">La Placa Anodizada (Pioneer)</h3>
+                                        <p class="text-xs text-slate-400">Placa de aluminio dorada grabado con láser</p>
+                                    </div>
+                                </div>
+                                <p class="text-xs text-slate-300 leading-relaxed mb-4">
+                                    Muestra la figura de un hombre y una mujer, el mapa de púlsares para ubicar la posición del Sol en la galaxia y el átomo de hidrógeno como clave de medición.
+                                </p>
+                            </div>
+                            <div class="w-full h-36 rounded-xl overflow-hidden relative border border-slate-700">
+                                <img src="http://googleusercontent.com/image_collection/image_retrieval/2471409404589170016_0" alt="Placa Pioneer" class="w-full h-full object-cover">
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 7,
+                title: "Distancias Actuales y Tiempo de Viaje",
+                subtitle: "Comparativa visual de las distancias alcanzadas medidas en Unidades Astronómicas (UA).",
+                tag: "DATOS CUANTITATIVOS",
+                render: () => `
+                    <div class="flex flex-col justify-between h-full my-auto">
+                        <div class="bg-space-800/50 p-4 rounded-xl border border-slate-700/80 mb-4">
+                            <p class="text-xs text-slate-300 leading-relaxed">
+                                <strong class="text-sky-400">1 UA (Unidad Astronómica)</strong> es la distancia entre la Tierra y el Sol (~150 millones de km). La Voyager 1 se encuentra actualmente a más de <strong>162 UA</strong> de distancia.
+                            </p>
+                        </div>
+
+                        <div class="chart-container bg-space-800/80 p-4 rounded-xl border border-slate-700">
+                            <canvas id="distanceChart"></canvas>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 8,
+                title: "El Apagado Final y el Viaje Eterno (~2030)",
+                subtitle: "El futuro inmediato de las naves y su travesía por el océano cósmico.",
+                tag: "FUTURO Y CONCLUSIÓN",
+                render: () => `
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5 my-auto">
+                        <div class="bg-space-800/70 p-5 rounded-2xl border border-slate-700">
+                            <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-lg mb-3">
+                                <i class="fa-solid fa-power-off"></i>
+                            </div>
+                            <h3 class="font-bold text-white text-base mb-2">Desconexión Gradual</h3>
+                            <p class="text-xs text-slate-300 leading-relaxed">
+                                Para extender la vida útil, los ingenieros de la NASA apagan uno por uno los calefactores e instrumentos no esenciales.
+                            </p>
+                        </div>
+
+                        <div class="bg-space-800/70 p-5 rounded-2xl border border-slate-700">
+                            <div class="w-10 h-10 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center text-lg mb-3">
+                                <i class="fa-solid fa-volume-xmark"></i>
+                            </div>
+                            <h3 class="font-bold text-white text-base mb-2">Silencio Total (~2030)</h3>
+                            <p class="text-xs text-slate-300 leading-relaxed">
+                                Entre 2028 y 2030, la potencia caerá por debajo del mínimo necesario para transmitir. Se perderá la comunicación para siempre.
+                            </p>
+                        </div>
+
+                        <div class="bg-space-800/70 p-5 rounded-2xl border border-slate-700">
+                            <div class="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center text-lg mb-3">
+                                <i class="fa-solid fa-infinity"></i>
+                            </div>
+                            <h3 class="font-bold text-white text-base mb-2">Viaje por Millones de Años</h3>
+                            <p class="text-xs text-slate-300 leading-relaxed">
+                                Sin fricción en el espacio, vagarán por la Vía Láctea inalteradas durante miles de millones de años, sobreviviendo incluso al propio Sol.
+                            </p>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 9,
+                title: "Resumen de Aprendizajes Clave",
+                subtitle: "Los tres conceptos fundamentales para recordar sobre esta misión histórica.",
+                tag: "RECAPITULACIÓN",
+                render: () => `
+                    <div class="flex flex-col justify-center items-center h-full my-auto text-center space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-4xl text-left">
+                            <div class="bg-gradient-to-b from-space-800 to-space-900 p-6 rounded-2xl border border-sky-500/30">
+                                <span class="text-3xl font-extrabold text-sky-400 font-mono">01</span>
+                                <h3 class="text-lg font-bold text-white mt-2 mb-2">Comunicación</h3>
+                                <p class="text-xs text-slate-300 leading-relaxed">
+                                    Se realiza mediante la Red DSN con antenas de 70m. Una señal tarda casi un día entero en recorrer los 24.000M de km.
+                                </p>
+                            </div>
+
+                            <div class="bg-gradient-to-b from-space-800 to-space-900 p-6 rounded-2xl border border-amber-500/30">
+                                <span class="text-3xl font-extrabold text-amber-400 font-mono">02</span>
+                                <h3 class="text-lg font-bold text-white mt-2 mb-2">La Última Foto</h3>
+                                <p class="text-xs text-slate-300 leading-relaxed">
+                                    "Un Punto Azul Pálido" tomada por Voyager 1 en 1990 a 6.000M km. Luego se apagaron las cámaras para siempre.
+                                </p>
+                            </div>
+
+                            <div class="bg-gradient-to-b from-space-800 to-space-900 p-6 rounded-2xl border border-indigo-500/30">
+                                <span class="text-3xl font-extrabold text-indigo-400 font-mono">03</span>
+                                <h3 class="text-lg font-bold text-white mt-2 mb-2">Sondas Perdidas</h3>
+                                <p class="text-xs text-slate-300 leading-relaxed">
+                                    Pioneer 10 y 11 sí perdieron señal (1995 y 2003). Voyager 1 y 2 siguen vivas pero se apagarán cerca del 2030.
+                                </p>
+                            </div>
+                        </div>
+
+                        <button onclick="toggleModal('faqModal')" class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-space-950 font-bold text-sm tracking-wide transition shadow-lg shadow-amber-500/20 flex items-center gap-2">
+                            <i class="fa-solid fa-circle-question"></i> Ver Preguntas y Respuestas Rápidas
+                        </button>
+                    </div>
+                `
+            }
+        ];
+
+        // State Management
+        let currentSlideIndex = 0;
+        let chartInstance = null;
+
+        // Render Current Slide
+        function renderSlide() {
+            const slide = slides[currentSlideIndex];
+            const contentContainer = document.getElementById('activeSlideContent');
+            
+            // Header HTML for the slide
+            const slideHeader = `
+                <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+                    <div>
+                        <span class="text-[11px] font-mono tracking-wider uppercase text-sky-400 font-semibold bg-sky-500/10 px-2.5 py-0.5 rounded-full border border-sky-400/20">
+                            ${slide.tag}
+                        </span>
+                        <h2 class="text-2xl md:text-3xl font-bold text-white mt-1 tracking-tight">${slide.title}</h2>
+                        <p class="text-xs md:text-sm text-slate-400">${slide.subtitle}</p>
+                    </div>
+                </div>
+            `;
+
+            contentContainer.innerHTML = slideHeader + slide.render();
+
+            // Update Progress Bar & Counter
+            const progressPercent = ((currentSlideIndex + 1) / slides.length) * 100;
+            document.getElementById('progressBar').style.width = `${progressPercent}%`;
+            document.getElementById('slideCounterText').innerText = `Diapositiva ${currentSlideIndex + 1} de ${slides.length}`;
+
+            // Update Navigation Buttons State
+            document.getElementById('prevBtn').disabled = currentSlideIndex === 0;
+            const nextBtn = document.getElementById('nextBtn');
+            if (currentSlideIndex === slides.length - 1) {
+                nextBtn.innerHTML = 'Finalizar <i class="fa-solid fa-check ml-1"></i>';
+                nextBtn.onclick = () => toggleGridView();
+            } else {
+                nextBtn.innerHTML = 'Siguiente <i class="fa-solid fa-arrow-right ml-1"></i>';
+                nextBtn.onclick = () => nextSlide();
+            }
+
+            // Update Dot Indicators
+            renderDots();
+
+            // Render Chart if on slide 7
+            if (slide.id === 7) {
+                setTimeout(initChart, 100);
+            }
+        }
+
+        // Render Dots Nav
+        function renderDots() {
+            const container = document.getElementById('dotsContainer');
+            container.innerHTML = slides.map((_, idx) => `
+                <button onclick="goToSlide(${idx})" class="w-2.5 h-2.5 rounded-full transition-all ${idx === currentSlideIndex ? 'bg-sky-400 w-6' : 'bg-slate-700 hover:bg-slate-500'}" title="Ir a diapositiva ${idx + 1}"></button>
+            `).join('');
+        }
+
+        // Navigation Functions
+        function nextSlide() {
+            if (currentSlideIndex < slides.length - 1) {
+                currentSlideIndex++;
+                renderSlide();
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlideIndex > 0) {
+                currentSlideIndex--;
+                renderSlide();
+            }
+        }
+
+        function goToSlide(index) {
+            currentSlideIndex = index;
+            renderSlide();
+            // Close grid view if open
+            document.getElementById('gridViewContainer').classList.add('hidden');
+            document.getElementById('slideViewport').classList.remove('hidden');
+        }
+
+        // Toggle Grid View
+        function toggleGridView() {
+            const gridView = document.getElementById('gridViewContainer');
+            const slideView = document.getElementById('slideViewport');
+            
+            if (gridView.classList.contains('hidden')) {
+                // Populate Grid Cards
+                const cardsContainer = document.getElementById('gridCards');
+                cardsContainer.innerHTML = slides.map((s, idx) => `
+                    <div onclick="goToSlide(${idx})" class="p-4 rounded-xl border ${idx === currentSlideIndex ? 'border-sky-400 bg-space-800' : 'border-slate-800 bg-space-800/40 hover:border-slate-700'} cursor-pointer transition flex flex-col justify-between">
+                        <div>
+                            <span class="text-[10px] font-mono text-sky-400">SLIDE 0${s.id}</span>
+                            <h4 class="font-bold text-white text-sm mt-1 mb-1 line-clamp-1">${s.title}</h4>
+                            <p class="text-xs text-slate-400 line-clamp-2">${s.subtitle}</p>
+                        </div>
+                        <span class="text-[11px] text-slate-500 font-mono mt-3 inline-block">Clic para abrir →</span>
+                    </div>
+                `).join('');
+
+                gridView.classList.remove('hidden');
+                slideView.classList.add('hidden');
+            } else {
+                gridView.classList.add('hidden');
+                slideView.classList.remove('hidden');
+            }
+        }
+
+        // Toggle Modal Helper
+        function toggleModal(modalId) {
+            const modal = document.getElementById(modalId);
+            modal.classList.toggle('hidden');
+        }
+
+        // Chart.js initialization for Slide 7
+        function initChart() {
+            const ctx = document.getElementById('distanceChart');
+            if (!ctx) return;
+
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: [
+                        ['Voyager 1', '(Activa)'],
+                        ['Voyager 2', '(Activa)'],
+                        ['Pioneer 10', '(Inactiva)'],
+                        ['Pioneer 11', '(Inactiva)'],
+                        ['Plutón', '(Órbita)']
+                    ],
+                    datasets: [{
+                        label: 'Distancia al Sol (Unidades Astronómicas - UA)',
+                        data: [162, 136, 133, 108, 39.5],
+                        backgroundColor: [
+                            'rgba(56, 189, 248, 0.8)',
+                            'rgba(129, 140, 248, 0.8)',
+                            'rgba(245, 158, 11, 0.5)',
+                            'rgba(245, 158, 11, 0.5)',
+                            'rgba(148, 163, 184, 0.4)'
+                        ],
+                        borderColor: [
+                            '#38bdf8',
+                            '#818cf8',
+                            '#f59e0b',
+                            '#f59e0b',
+                            '#94a3b8'
+                        ],
+                        borderWidth: 1.5,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#cbd5e1',
+                                font: { family: 'Inter', size: 12 }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const km = (context.raw * 149597870.7).toLocaleString('es-ES', { maximumFractionDigits: 0 });
+                                    return ` ${context.raw} UA (~${km} millones de km)`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { color: '#94a3b8', font: { family: 'Inter' } },
+                            title: { display: true, text: 'Distancia en UA', color: '#cbd5e1' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#cbd5e1', font: { family: 'Inter', size: 11 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Keyboard Navigation Support
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'Space') {
+                nextSlide();
+            } else if (e.key === 'ArrowLeft') {
+                prevSlide();
+            } else if (e.key === 'Escape') {
+                const gridView = document.getElementById('gridViewContainer');
+                if (!gridView.classList.contains('hidden')) toggleGridView();
+            }
+        });
+
+        // Initialize First Slide
+        window.onload = () => {
+            renderSlide();
+        };
+    </script>
+</body>
+</html>
